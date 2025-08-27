@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Greeting ❤️</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.11.4/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      font-family: 'Inter', sans-serif;
+      height: 100vh;
+      touch-action: manipulation;
+      background: linear-gradient(135deg, #f9a8d4, #f3e8ff);
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    #content {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      box-sizing: border-box;
+    }
+
+    .step {
+      position: absolute;
+      width: 90%;
+      max-width: 800px;
+      padding: 1.5rem;
+      background: rgba(255, 255, 255, 0.509);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+      text-align: center;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+      pointer-events: none;
+    }
+
+    @media (min-width: 640px) {
+      .step {
+        padding: 40px;
+      }
+    }
+
+    .step.active {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: all;
+    }
+
+    .btn {
+      background: linear-gradient(135deg, #ec4899, #f43f5e);
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 50px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 20px;
+      box-shadow: 0 4px 15px rgba(236, 72, 153, 0.3);
+      transition: all 0.3s ease;
+      font-size: 0.9rem;
+    }
+
+    @media (min-width: 640px) {
+      .btn {
+        padding: 12px 24px;
+        font-size: 1rem;
+      }
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(236, 72, 153, 0.4);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .text-gradient {
+      background: linear-gradient(135deg, #ec4899, #f43f5e, #f59e0b);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .heart-beat {
+      animation: heartbeat 1.5s ease-in-out infinite;
+    }
+
+    @keyframes heartbeat {
+      0%, 50%, 100% {
+        transform: scale(1);
+      }
+
+      25%, 75% {
+        transform: scale(1.1);
+      }
+    }
+
+    .emoji {
+      font-size: 2.5rem;
+      margin-bottom: 16px;
+      display: inline-block;
+    }
+
+    @media (min-width: 640px) {
+      .emoji {
+        font-size: 3rem;
+      }
+    }
+
+    .reason-card {
+      background: white;
+      border-radius: 15px;
+      padding: 16px;
+      margin: 10px;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+      transition: all 0.3s ease;
+      text-align: left;
+    }
+
+    .reason-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+    }
+
+    #canvas-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none; /* so UI stays clickable */
+    }
+
+    /* slideshow area: prevents accidental horizontal browser gestures */
+    .slideshow {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 8px;
+    }
+
+    .slideshow img {
+      border-radius: 15px;
+      width: 240px;
+      height: 240px;
+      object-fit: cover;
+      margin-bottom: 20px;
+      display: block;
+      margin-left: auto;
+      margin-right: auto;
+      user-select: none;
+      -webkit-user-drag: none;
+      touch-action: none;
+    }
+
+    @media (min-width: 640px) {
+      .slideshow img {
+        width: 280px;
+        height: 280px;
+      }
+    }
+
+    /* Hide the desktop "A Little Surprise" control on small screens so mobile has its own flow */
+    #next-btn-3 {
+      display: none;
+    }
+
+    @media (min-width: 768px) {
+      #next-btn-3 {
+        display: inline-block;
+      }
+    }
+
+    /* Home / restart button styling */
+    #home-btn {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.75);
+      color: #ec4899;
+      padding: 8px;
+      border-radius: 9999px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+      backdrop-filter: blur(6px);
+      border: none;
+      cursor: pointer;
+      display: none; /* hidden on step 1 */
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    #home-btn:focus {
+      outline: 2px solid rgba(236, 72, 153, 0.2);
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="app">
+    <div id="canvas-container"></div>
+    <div id="content">
+
+      <!-- Step 1 -->
+      <div class="step active" id="step1">
+        <div class="emoji heart-beat">❤️</div>
+        <h1 class="text-3xl sm:text-5xl font-bold mb-6 text-gradient">Hi Babi!</h1>
+        <p class="text-lg sm:text-xl text-gray-700 mb-8">This is for you</p>
+        <button class="btn" id="start-btn">CLICK ME!</button>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="step" id="step2">
+        <div class="emoji">🎉</div>
+        <h2 class="text-2xl sm:text-4xl font-bold mb-6 text-gradient">Happy Birthday, My Love!</h2>
+        <p class="text-base sm:text-lg text-gray-700 mb-6">I created a little something for you.</p>
+        <button class="btn" id="next-btn-2">What makes you special?</button>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="step" id="step3">
+        <h2 class="text-2xl sm:text-4xl font-bold mb-8 text-gradient">Here's why you're incredible</h2>
+
+        <!-- Desktop: Grid (md and up) -->
+        <div class="hidden md:grid md:grid-cols-3 gap-4 mb-8">
+          <div class="reason-card">
+            <div class="emoji text-3xl">✨</div>
+            <h3 class="text-lg sm:text-xl font-bold mb-2 text-pink-600">Your Kindness</h3>
+            <p class="text-gray-700 text-sm sm:text-base">The way you care for others inspires me, and it fills me with joy to see you happy while helping others.</p>
+          </div>
+
+          <div class="reason-card">
+            <div class="emoji text-3xl">😊</div>
+            <h3 class="text-lg sm:text-xl font-bold mb-2 text-pink-600">Your Smile</h3>
+            <p class="text-gray-700 text-sm sm:text-base">Your smile always brightens my day. I never knew happiness could feel this way until you.</p>
+          </div>
+
+          <div class="reason-card">
+            <div class="emoji text-3xl">🌟</div>
+            <h3 class="text-lg sm:text-xl font-bold mb-2 text-pink-600">Your Presence</h3>
+            <p class="text-gray-700 text-sm sm:text-base">Being around you feels safe, comforting, and right. I love how real and genuine you are with me.</p>
+          </div>
+        </div>
+
+        <!-- Mobile: One card at a time -->
+        <div class="md:hidden">
+          <div id="reason-mobile"></div>
+          <div class="flex gap-3 justify-center mt-4" id="reason-buttons"></div>
+        </div>
+
+        <!-- Desktop-only A Little Surprise button (keeps existing desktop behavior) -->
+        <div class="mt-6 hidden md:block">
+          <button class="btn" id="next-btn-3">A Little Surprise</button>
+        </div>
+      </div>
+
+      <!-- Step 4: Slideshow -->
+      <div class="step" id="step4">
+        <div class="slideshow mb-6" id="slideshow-container">
+          <img id="slideshow-img" src="first.jpg" alt="Memory" draggable="false" />
+        </div>
+        <p id="slideshow-caption" class="text-base sm:text-lg text-gray-700 mb-6"></p>
+        <div class="flex gap-3 justify-center">
+          <button class="btn" id="slideshow-prev-btn" type="button">Prev</button>
+          <button class="btn" id="slideshow-next-btn" type="button">Next</button>
+        </div>
+      </div>
+
+      <!-- Step 5: Final Wish -->
+      <div class="step" id="step5">
+        <div class="emoji">🎂</div>
+        <h2 class="text-2xl sm:text-4xl font-bold mb-6 text-gradient">My Birthday Wish For You</h2>
+        <p class="text-base sm:text-lg text-gray-700 mb-8">May your year be filled with joy, laughter, and dreams come true. May you always know how special you are to me and to everyone lucky enough to know you.</p>
+        <p class="text-lg sm:text-xl font-semibold text-pink-600 mb-8">Happy Birthday, Babi, Baby, and My Love. I love you!❤️</p>
+        <button class="btn" id="confetti-btn">Celebrate!</button>
+        <p class="mt-8 text-gray-500">Made with love just for you</p>
+      </div>
+
+      <!-- Home / Restart Button -->
+      <button id="home-btn" aria-label="Restart experience">⬅️</button>
+
+    </div>
+  </div>
+
+  <script>
+    /* ----------------  Steps logic ---------------- */
+    let currentStep = 1;
+    const homeBtn = document.getElementById("home-btn");
+
+    function showStep(step) {
+      document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+      document.getElementById(`step${step}`).classList.add('active');
+      currentStep = step;
+
+      // Show/hide home button (hidden only on Step 1)
+      homeBtn.style.display = (step === 1) ? "none" : "block";
+
+      if (step === 4) updateSlideshow(); // ensure slideshow renders when arriving
+    }
+
+    document.getElementById('start-btn').addEventListener('click', () => showStep(2));
+    document.getElementById('next-btn-2').addEventListener('click', () => showStep(3));
+    document.getElementById('next-btn-3').addEventListener('click', () => { showStep(4); updateSlideshow(); });
+
+    /* ---------------- Step 3: mobile single-card behavior ---------------- */
+    const reasons = [
+      {
+        emoji: "✨",
+        title: "Your Kindness",
+        text: "The way you care for others inspires me, and it fills me with joy to see you happy while helping them."
+      },
+      {
+        emoji: "😊",
+        title: "Your Smile",
+        text: "Your smile always brightens my day, and I can’t help but admire it every time. I never knew happiness could feel this way until you."
+      },
+      {
+        emoji: "🌟",
+        title: "Your Presence",
+        text: "Being around you feels safe, comforting, and right. I love how real and genuine you are with me."
+      }
+    ];
+
+    let currentReason = 0;
+    const reasonMobile = document.getElementById("reason-mobile");
+    const reasonButtons = document.getElementById("reason-buttons");
+
+    function updateReasonDisplay() {
+      const r = reasons[currentReason];
+      reasonMobile.innerHTML = `
+        <div class="reason-card">
+          <div class="emoji text-3xl">${r.emoji}</div>
+          <h3 class="text-lg sm:text-xl font-bold mb-2 text-pink-600">${r.title}</h3>
+          <p class="text-gray-700 text-sm sm:text-base">${r.text}</p>
+        </div>
+      `;
+
+      // Rebuild mobile controls based on which card is shown
+      reasonButtons.innerHTML = '';
+
+      // First card: no Prev, no Surprise button (only Next if more)
+      if (currentReason > 0) {
+        const prev = document.createElement('button');
+        prev.className = 'btn';
+        prev.textContent = 'Prev';
+        prev.addEventListener('click', () => {
+          currentReason--;
+          updateReasonDisplay();
+        });
+        reasonButtons.appendChild(prev);
+      }
+
+      // If not the last, show Next
+      if (currentReason < reasons.length - 1) {
+        const next = document.createElement('button');
+        next.className = 'btn';
+        next.textContent = 'Next';
+        next.addEventListener('click', () => {
+          currentReason++;
+          updateReasonDisplay();
+        });
+        reasonButtons.appendChild(next);
+      }
+
+      // If last card, replace Next with "A Little Surprise" (no skipping)
+      if (currentReason === reasons.length - 1) {
+        // Remove any Next (done above by not adding), add Surprise
+        // Add a surprise/continue button that leads to step 4
+        const surprise = document.createElement('button');
+        surprise.className = 'btn';
+        surprise.textContent = 'A Little Surprise';
+        surprise.addEventListener('click', () => {
+          showStep(4);
+          updateSlideshow();
+        });
+        reasonButtons.appendChild(surprise);
+      }
+    }
+
+    // initialize mobile reason display
+    updateReasonDisplay();
+
+    /* ---------------- Slideshow (no swipe) ---------------- */
+    const slideshowData = [
+      { src: "first.jpg", caption: "Our story began 📖" },
+      { src: "second.jpg", caption: "Our first adventure together 👣" },
+      { src: "third.jpg", caption: "Coffee & conversations ☕" },
+      { src: "fourth.jpg", caption: "The three of us 🐕" },
+      { src: "fifth.jpg", caption: "My biggest supporter on my biggest day 🎓" },
+      { src: "sixth.jpg", caption: "Good vibes and a few strikes 🎳" },
+      { src: "seventh.gif", caption: "Tulips can’t compete with how cute you (and Tofu) are 🌷" }
+    ];
+
+    let currentSlide = 0;
+    const slideshowImg = document.getElementById("slideshow-img");
+    const slideshowCaption = document.getElementById("slideshow-caption");
+    const slideshowNextBtn = document.getElementById("slideshow-next-btn");
+    const slideshowPrevBtn = document.getElementById("slideshow-prev-btn");
+
+    function updateSlideshow() {
+      slideshowImg.src = slideshowData[currentSlide].src;
+      slideshowCaption.textContent = slideshowData[currentSlide].caption;
+      slideshowNextBtn.textContent = currentSlide === slideshowData.length - 1 ? "Next Step" : "Next";
+
+      // hide prev on first slide (as requested)
+      if (currentSlide === 0) {
+        slideshowPrevBtn.style.display = 'none';
+      } else {
+        slideshowPrevBtn.style.display = 'inline-block';
+      }
+    }
+
+    slideshowNextBtn.addEventListener('click', () => {
+      if (currentSlide < slideshowData.length - 1) {
+        currentSlide++;
+        updateSlideshow();
+      } else {
+        showStep(5);
+      }
+    });
+
+    slideshowPrevBtn.addEventListener('click', () => {
+      if (currentSlide > 0) {
+        currentSlide--;
+        updateSlideshow();
+      }
+    });
+
+    // initial slideshow render (in case user jumps directly)
+    updateSlideshow();
+
+    /* ---------------- Confetti ---------------- */
+    document.getElementById('confetti-btn').addEventListener('click', () => {
+      confetti({ particleCount: 200, spread: 70, origin: { y: 0.6 } });
+    });
+
+    /* ---------------- 3D hearts background (original style restored) ---------------- */
+    (function setupHearts() {
+      const container = document.getElementById('canvas-container');
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      container.appendChild(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+      camera.position.z = 30;
+
+      const heartShape = new THREE.Shape();
+      heartShape.moveTo(0.5, 0.5);
+      heartShape.bezierCurveTo(0.5, 0.5, 1, 0, 0, 0);
+      heartShape.bezierCurveTo(-1, 0, -1, 1.5, -1, 1.5);
+      heartShape.bezierCurveTo(-1, 2.5, 0.5, 3.5, 0.5, 3.5);
+      heartShape.bezierCurveTo(0.5, 3.5, 2, 2.5, 2, 1.5);
+      heartShape.bezierCurveTo(2, 1.5, 2, 0, 1, 0);
+      heartShape.bezierCurveTo(0.5, 0, 0.5, 0.5, 0.5, 0.5);
+
+      const extrudeSettings = { depth: 0.5, bevelEnabled: true, bevelSegments: 3, bevelSize: 0.2, bevelThickness: 0.3 };
+      const heartGeometry = new THREE.ExtrudeGeometry(heartShape, extrudeSettings);
+
+      const hearts = [];
+      const colors = [0xff6b6b, 0xff8e8e, 0xffb3b3, 0xffd8d8, 0xff9e9e, 0xffc1c1, 0xff6b8e, 0xff8eb3];
+
+      for (let i = 0; i < 25; i++) {
+        const material = new THREE.MeshPhongMaterial({
+          color: colors[Math.floor(Math.random() * colors.length)],
+          emissive: 0xff0000,
+          emissiveIntensity: 0.1,
+          shininess: 100,
+          transparent: true,
+          opacity: 0.9
+        });
+
+        const heart = new THREE.Mesh(heartGeometry, material);
+        heart.position.x = (Math.random() - 0.5) * 50;
+        heart.position.y = (Math.random() - 0.5) * 50;
+        heart.position.z = (Math.random() - 0.5) * 50;
+
+        const scale = Math.random() * 0.8 + 0.5;
+        heart.scale.set(scale, scale, scale);
+
+        heart.rotation.x = Math.random() * Math.PI;
+        heart.rotation.y = Math.random() * Math.PI;
+
+        heart.userData = {
+          speedX: Math.random() * 0.02 - 0.01,
+          speedY: Math.random() * 0.02 - 0.01,
+          speedZ: Math.random() * 0.02 - 0.01,
+          rotationSpeedX: Math.random() * 0.01,
+          rotationSpeedY: Math.random() * 0.01,
+          originalX: heart.position.x,
+          originalY: heart.position.y,
+          originalZ: heart.position.z,
+          floatDistance: 2 + Math.random() * 3
+        };
+
+        scene.add(heart);
+        hearts.push(heart);
+      }
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+      const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+      directionalLight.position.set(1, 1, 1);
+      scene.add(directionalLight);
+
+      function animate() {
+        requestAnimationFrame(animate);
+        hearts.forEach(heart => {
+          const time = Date.now() * 0.001;
+          heart.position.x = heart.userData.originalX + Math.sin(time * heart.userData.speedX * 10) * heart.userData.floatDistance;
+          heart.position.y = heart.userData.originalY + Math.sin(time * heart.userData.speedY * 10) * heart.userData.floatDistance;
+          heart.position.z = heart.userData.originalZ + Math.sin(time * heart.userData.speedZ * 10) * heart.userData.floatDistance;
+          heart.rotation.x += heart.userData.rotationSpeedX;
+          heart.rotation.y += heart.userData.rotationSpeedY;
+        });
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // NOTE: removed duplicated showStep/homeBtn code here so behavior isn't overwritten.
+    })();
+
+    /* ---------------- Home button behavior (restart) ---------------- */
+    // Restart when clicking home button
+    homeBtn.addEventListener("click", () => {
+      currentReason = 0;
+      currentSlide = 0;
+      updateReasonDisplay();
+      updateSlideshow();
+      showStep(1);
+    });
+  </script>
+</body>
+
+</html>
